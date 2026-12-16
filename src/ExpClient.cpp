@@ -182,178 +182,178 @@ Client::Call(const char* path, const char* query, BMessage& result)
 status_t
 Client::ListClasses(ContentClassList& result)
 {
-	BString path("/classes");
-	BString queryString;
+	BString requestPath("/classes");
+	BString requestQuery;
 	BMessage answer;
-	status_t status = Call(path.String(), queryString.String(), answer);
-	if (status == B_OK)
+	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	if (outcome == B_OK)
 		result = ContentClassList::FromMessage(answer);
-	return status;
+	return outcome;
 }
 
 status_t
 Client::GetClass(const char* identifier, ContentClass& result)
 {
-	BString path("/classes/{identifier}");
-	path.ReplaceFirst("{identifier}", Escape(identifier).String());
-	BString queryString;
+	BString requestPath("/classes/{identifier}");
+	requestPath.ReplaceFirst("{identifier}", Escape(identifier).String());
+	BString requestQuery;
 	BMessage answer;
-	status_t status = Call(path.String(), queryString.String(), answer);
-	if (status == B_OK)
+	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	if (outcome == B_OK)
 		result = ContentClass::FromMessage(answer);
-	return status;
+	return outcome;
 }
 
 status_t
 Client::GetContentByRemoteId(const char* remoteId, ContentBase& result, const GetContentByRemoteIdQuery& query)
 {
-	BString path("/content/remote/{remoteId}");
-	path.ReplaceFirst("{remoteId}", Escape(remoteId).String());
-	BString queryString;
+	BString requestPath("/content/remote/{remoteId}");
+	requestPath.ReplaceFirst("{remoteId}", Escape(remoteId).String());
+	BString requestQuery;
 	if (query.lang && query.lang->Length() > 0)
-		queryString << "&lang=" << Escape(query.lang->String());
+		requestQuery << "&lang=" << Escape(query.lang->String());
 	if (query.imageAliases && query.imageAliases->Length() > 0)
-		queryString << "&imageAliases=" << Escape(query.imageAliases->String());
+		requestQuery << "&imageAliases=" << Escape(query.imageAliases->String());
 	BMessage answer;
-	status_t status = Call(path.String(), queryString.String(), answer);
-	if (status == B_OK)
+	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	if (outcome == B_OK)
 		result = ContentBase::FromMessage(answer);
-	return status;
+	return outcome;
 }
 
 status_t
 Client::GetContent(int64 contentId, ContentBase& result, const GetContentQuery& query)
 {
-	BString path("/content/{contentId}");
+	BString requestPath("/content/{contentId}");
 	BString contentIdString;
 	contentIdString << contentId;
-	path.ReplaceFirst("{contentId}", contentIdString.String());
-	BString queryString;
+	requestPath.ReplaceFirst("{contentId}", contentIdString.String());
+	BString requestQuery;
 	if (query.lang && query.lang->Length() > 0)
-		queryString << "&lang=" << Escape(query.lang->String());
+		requestQuery << "&lang=" << Escape(query.lang->String());
 	if (query.imageAliases && query.imageAliases->Length() > 0)
-		queryString << "&imageAliases=" << Escape(query.imageAliases->String());
+		requestQuery << "&imageAliases=" << Escape(query.imageAliases->String());
 	BMessage answer;
-	status_t status = Call(path.String(), queryString.String(), answer);
-	if (status == B_OK)
+	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	if (outcome == B_OK)
 		result = ContentBase::FromMessage(answer);
-	return status;
+	return outcome;
 }
 
 status_t
 Client::GetLocation(int64 locationId, ContentBase& result, const GetLocationQuery& query)
 {
-	BString path("/locations/{locationId}");
+	BString requestPath("/locations/{locationId}");
 	BString locationIdString;
 	locationIdString << locationId;
-	path.ReplaceFirst("{locationId}", locationIdString.String());
-	BString queryString;
+	requestPath.ReplaceFirst("{locationId}", locationIdString.String());
+	BString requestQuery;
 	if (query.lang && query.lang->Length() > 0)
-		queryString << "&lang=" << Escape(query.lang->String());
+		requestQuery << "&lang=" << Escape(query.lang->String());
 	if (query.imageAliases && query.imageAliases->Length() > 0)
-		queryString << "&imageAliases=" << Escape(query.imageAliases->String());
+		requestQuery << "&imageAliases=" << Escape(query.imageAliases->String());
 	BMessage answer;
-	status_t status = Call(path.String(), queryString.String(), answer);
-	if (status == B_OK)
+	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	if (outcome == B_OK)
 		result = ContentBase::FromMessage(answer);
-	return status;
+	return outcome;
 }
 
 status_t
 Client::ListChildren(int64 locationId, ContentPage& result, const ListChildrenQuery& query)
 {
-	BString path("/locations/{locationId}/children");
+	BString requestPath("/locations/{locationId}/children");
 	BString locationIdString;
 	locationIdString << locationId;
-	path.ReplaceFirst("{locationId}", locationIdString.String());
-	BString queryString;
+	requestPath.ReplaceFirst("{locationId}", locationIdString.String());
+	BString requestQuery;
 	if (query.lang && query.lang->Length() > 0)
-		queryString << "&lang=" << Escape(query.lang->String());
+		requestQuery << "&lang=" << Escape(query.lang->String());
 	if (query.imageAliases && query.imageAliases->Length() > 0)
-		queryString << "&imageAliases=" << Escape(query.imageAliases->String());
+		requestQuery << "&imageAliases=" << Escape(query.imageAliases->String());
 	if (query.limit)
-		queryString << "&limit=" << *query.limit;
+		requestQuery << "&limit=" << *query.limit;
 	if (query.offset)
-		queryString << "&offset=" << *query.offset;
+		requestQuery << "&offset=" << *query.offset;
 	if (query.cursor && query.cursor->Length() > 0)
-		queryString << "&cursor=" << Escape(query.cursor->String());
+		requestQuery << "&cursor=" << Escape(query.cursor->String());
 	if (query.sort && query.sort->Length() > 0)
-		queryString << "&sort=" << Escape(query.sort->String());
+		requestQuery << "&sort=" << Escape(query.sort->String());
 	if (query.order && query.order->Length() > 0)
-		queryString << "&order=" << Escape(query.order->String());
+		requestQuery << "&order=" << Escape(query.order->String());
 	if (query.class_ && query.class_->Length() > 0)
-		queryString << "&class=" << Escape(query.class_->String());
+		requestQuery << "&class=" << Escape(query.class_->String());
 	if (query.depth)
-		queryString << "&depth=" << *query.depth;
+		requestQuery << "&depth=" << *query.depth;
 	BMessage answer;
-	status_t status = Call(path.String(), queryString.String(), answer);
-	if (status == B_OK)
+	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	if (outcome == B_OK)
 		result = ContentPage::FromMessage(answer);
-	return status;
+	return outcome;
 }
 
 status_t
 Client::GetOpenApiDocument(BMessage& result)
 {
-	BString path("/openapi.json");
-	BString queryString;
-	return Call(path.String(), queryString.String(), result);
+	BString requestPath("/openapi.json");
+	BString requestQuery;
+	return Call(requestPath.String(), requestQuery.String(), result);
 }
 
 status_t
 Client::ResolvePath(const char* path, ContentBase& result, const ResolvePathQuery& query)
 {
-	BString path("/resolve");
-	BString queryString;
-	queryString << "&path=" << Escape(path);
+	BString requestPath("/resolve");
+	BString requestQuery;
+	requestQuery << "&path=" << Escape(path);
 	if (query.lang && query.lang->Length() > 0)
-		queryString << "&lang=" << Escape(query.lang->String());
+		requestQuery << "&lang=" << Escape(query.lang->String());
 	if (query.imageAliases && query.imageAliases->Length() > 0)
-		queryString << "&imageAliases=" << Escape(query.imageAliases->String());
+		requestQuery << "&imageAliases=" << Escape(query.imageAliases->String());
 	BMessage answer;
-	status_t status = Call(path.String(), queryString.String(), answer);
-	if (status == B_OK)
+	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	if (outcome == B_OK)
 		result = ContentBase::FromMessage(answer);
-	return status;
+	return outcome;
 }
 
 status_t
 Client::Search(const char* q, ContentPage& result, const SearchQuery& query)
 {
-	BString path("/search");
-	BString queryString;
-	queryString << "&q=" << Escape(q);
+	BString requestPath("/search");
+	BString requestQuery;
+	requestQuery << "&q=" << Escape(q);
 	if (query.class_ && query.class_->Length() > 0)
-		queryString << "&class=" << Escape(query.class_->String());
+		requestQuery << "&class=" << Escape(query.class_->String());
 	if (query.parentLocationId)
-		queryString << "&parentLocationId=" << *query.parentLocationId;
+		requestQuery << "&parentLocationId=" << *query.parentLocationId;
 	if (query.lang && query.lang->Length() > 0)
-		queryString << "&lang=" << Escape(query.lang->String());
+		requestQuery << "&lang=" << Escape(query.lang->String());
 	if (query.imageAliases && query.imageAliases->Length() > 0)
-		queryString << "&imageAliases=" << Escape(query.imageAliases->String());
+		requestQuery << "&imageAliases=" << Escape(query.imageAliases->String());
 	if (query.limit)
-		queryString << "&limit=" << *query.limit;
+		requestQuery << "&limit=" << *query.limit;
 	if (query.offset)
-		queryString << "&offset=" << *query.offset;
+		requestQuery << "&offset=" << *query.offset;
 	if (query.cursor && query.cursor->Length() > 0)
-		queryString << "&cursor=" << Escape(query.cursor->String());
+		requestQuery << "&cursor=" << Escape(query.cursor->String());
 	BMessage answer;
-	status_t status = Call(path.String(), queryString.String(), answer);
-	if (status == B_OK)
+	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	if (outcome == B_OK)
 		result = ContentPage::FromMessage(answer);
-	return status;
+	return outcome;
 }
 
 status_t
 Client::GetVersion(Version& result)
 {
-	BString path("/version");
-	BString queryString;
+	BString requestPath("/version");
+	BString requestQuery;
 	BMessage answer;
-	status_t status = Call(path.String(), queryString.String(), answer);
-	if (status == B_OK)
+	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	if (outcome == B_OK)
 		result = Version::FromMessage(answer);
-	return status;
+	return outcome;
 }
 
 } // namespace Exponential

@@ -29,7 +29,8 @@ RESERVED = {"alignas", "alignof", "and", "asm", "auto", "bool", "break", "case",
             "new", "noexcept", "not", "nullptr", "operator", "or", "private", "protected", "public", "register",
             "return", "short", "signed", "sizeof", "static", "struct", "switch", "template", "this", "throw", "true",
             "try", "typedef", "typeid", "typename", "union", "unsigned", "using", "virtual", "void", "volatile",
-            "while", "raw", "result", "query", "FromMessage"}
+            "while", "raw", "result", "query", "FromMessage", "requestPath", "requestQuery", "answer",
+            "outcome"}
 
 
 def ident(name):
@@ -436,35 +437,35 @@ for o in ops:
     cc.append("status_t")
     cc.append(f"Client::{o['name']}({signature(o, True)})")
     cc.append("{")
-    cc.append(f"\tBString path(\"{o['path']}\");")
+    cc.append(f"\tBString requestPath(\"{o['path']}\");")
     for name, m, is_int, _ in o["path_args"]:
         if is_int:
             cc.append(f"\tBString {m}String;")
             cc.append(f"\t{m}String << {m};")
-            cc.append(f"\tpath.ReplaceFirst(\"{{{name}}}\", {m}String.String());")
+            cc.append(f"\trequestPath.ReplaceFirst(\"{{{name}}}\", {m}String.String());")
         else:
-            cc.append(f"\tpath.ReplaceFirst(\"{{{name}}}\", Escape({m}).String());")
-    cc.append("\tBString queryString;")
+            cc.append(f"\trequestPath.ReplaceFirst(\"{{{name}}}\", Escape({m}).String());")
+    cc.append("\tBString requestQuery;")
     for name, m, is_int, _ in o["required_query"]:
         if is_int:
-            cc.append(f"\tqueryString << \"&{name}=\" << {m};")
+            cc.append(f"\trequestQuery << \"&{name}=\" << {m};")
         else:
-            cc.append(f"\tqueryString << \"&{name}=\" << Escape({m});")
+            cc.append(f"\trequestQuery << \"&{name}=\" << Escape({m});")
     for name, m, is_int, _ in o["optional_query"]:
         if is_int:
             cc.append(f"\tif (query.{m})")
-            cc.append(f"\t\tqueryString << \"&{name}=\" << *query.{m};")
+            cc.append(f"\t\trequestQuery << \"&{name}=\" << *query.{m};")
         else:
             cc.append(f"\tif (query.{m} && query.{m}->Length() > 0)")
-            cc.append(f"\t\tqueryString << \"&{name}=\" << Escape(query.{m}->String());")
+            cc.append(f"\t\trequestQuery << \"&{name}=\" << Escape(query.{m}->String());")
     if o["cls"]:
         cc.append("\tBMessage answer;")
-        cc.append("\tstatus_t status = Call(path.String(), queryString.String(), answer);")
-        cc.append("\tif (status == B_OK)")
+        cc.append("\tstatus_t outcome = Call(requestPath.String(), requestQuery.String(), answer);")
+        cc.append("\tif (outcome == B_OK)")
         cc.append(f"\t\tresult = {o['cls']}::FromMessage(answer);")
-        cc.append("\treturn status;")
+        cc.append("\treturn outcome;")
     else:
-        cc.append("\treturn Call(path.String(), queryString.String(), result);")
+        cc.append("\treturn Call(requestPath.String(), requestQuery.String(), result);")
     cc.append("}")
     cc.append("")
 cc += ["} // namespace Exponential", ""]
