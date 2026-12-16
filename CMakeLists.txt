@@ -50,6 +50,8 @@ install(EXPORT ExponentialClientTargets NAMESPACE Exponential::
 
 if(EXP_BUILD_EXAMPLE)
   add_executable(ExpReader example/ExpReader.cpp)
+  # Haiku loads an application like a shared object: its code is position independent (-fPIC, not -fPIE).
+  target_compile_options(ExpReader PRIVATE -fPIC)
   target_link_libraries(ExpReader PRIVATE exponentialcms_client be)
   install(TARGETS ExpReader RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
