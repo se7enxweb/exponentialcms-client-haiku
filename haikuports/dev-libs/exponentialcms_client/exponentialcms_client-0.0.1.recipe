@@ -15,8 +15,7 @@ LICENSE="MIT
 	GNU GPL v2"
 REVISION="1"
 SOURCE_URI="https://github.com/se7enxweb/exponentialcms-client-haiku/archive/v$portVersion.tar.gz"
-# The checksum of the release archive is added after the tag v$portVersion is published.
-CHECKSUM_SHA256=""
+CHECKSUM_SHA256="f803d275e23dcb86bd9c12b549f06819e22331b8137a0a30f18d2c5f345728a4"
 SOURCE_DIR="exponentialcms-client-haiku-$portVersion"
 
 ARCHITECTURES="all !x86_gcc2"
