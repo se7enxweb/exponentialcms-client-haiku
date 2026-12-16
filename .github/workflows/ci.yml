@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The contract in schema/ is valid OpenAPI 3.1 and the generated client is what it generates.
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openapi-spec-validator==0.7.2
+      - run: python3 scripts/validate.py
+      - run: scripts/generate.sh
+      - name: The generated client is current
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then git status --short | head -40; echo "::error::run scripts/generate.sh and commit the result"; exit 1; fi
+
+  # The library and the example app, cross-compiled for Haiku R1/beta5 with Haiku's own cross-compiler image (the
+  # haiku and haiku_devel packages are its sysroot). No runtime tests: nothing here runs Haiku.
+  haiku:
+    name: Haiku ${{ matrix.arch }} (cross-compiled)
+    runs-on: ubuntu-latest
+    container: ghcr.io/haiku/cross-compiler:${{ matrix.arch }}-r1beta5
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=cmake/haiku-cross.cmake -DHAIKU_ARCH=${{ matrix.arch }} -DCMAKE_INSTALL_PREFIX=/boot/system
+      - name: Build
+        run: cmake --build build -j 4 --verbose
+      - name: The library and the app are Haiku binaries
+        run: |
+          file -L build/libexponentialcms_client.so build/ExpReader
+          for f in build/libexponentialcms_client.so build/ExpReader; do
+            file -L "$f" | grep -q 'ELF 64-bit' || { echo "::error::$f is not a 64-bit ELF"; exit 1; }
+          done
+          ${{ matrix.arch }}-unknown-haiku-readelf -d build/ExpReader | grep NEEDED
+          ${{ matrix.arch }}-unknown-haiku-readelf -d build/ExpReader | grep -q 'libexponentialcms_client.so.0' || { echo "::error::ExpReader does not link the library"; exit 1; }
+      - name: Install
+        run: DESTDIR=$PWD/out cmake --install build && find out -type f -o -type l | sort
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exponentialcms-client-haiku-${{ matrix.arch }}
+          path: out/
+
+  # The HaikuPorts recipe is valid shell and names this version.
+  recipe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recipe
+        run: |
+          version=$(cat VERSION)
+          recipe=haikuports/dev-libs/exponentialcms_client/exponentialcms_client-$version.recipe
+          test -f "$recipe" || { echo "::error::$recipe is missing"; exit 1; }
+          bash -n "$recipe"
+          for v in SUMMARY DESCRIPTION HOMEPAGE COPYRIGHT LICENSE REVISION SOURCE_URI ARCHITECTURES PROVIDES REQUIRES BUILD_REQUIRES BUILD_PREREQUIRES; do
+            grep -q "^$v=" "$recipe" || { echo "::error::$recipe has no $v"; exit 1; }
+          done
+          echo "PASS $recipe"

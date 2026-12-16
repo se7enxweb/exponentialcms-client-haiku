@@ -1,0 +1,10 @@
+prefix=@CMAKE_INSTALL_PREFIX@
+libdir=@CMAKE_INSTALL_FULL_LIBDIR@
+includedir=@CMAKE_INSTALL_FULL_INCLUDEDIR@/exponential
+
+Name: exponentialcms-client
+Description: The Exponential CMS content REST API client for Haiku
+Version: @PROJECT_VERSION@
+Libs: -L${libdir} -lexponentialcms_client
+Libs.private: -lbe -lbnetapi -lnetwork
+Cflags: -I${includedir}
