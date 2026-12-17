@@ -139,7 +139,7 @@ The same contract, generated for other platforms. The contract itself is describ
 
 ## Versions
 
-The first version is 0.0.1 (`VERSION`). A version is a tag `v<version>` on `main`; a published version is never
+The first version was 0.0.1; the current one is in `VERSION`. A version is a tag `v<version>` on `main`; a published version is never
 changed or replaced.
 
 ## Licensing
