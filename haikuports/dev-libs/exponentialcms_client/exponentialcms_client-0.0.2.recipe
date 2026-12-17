@@ -1,0 +1,78 @@
+SUMMARY="Client of the Exponential CMS content REST API"
+DESCRIPTION="The native Haiku client of the content REST API (/api/content/v1) of \
+Exponential, the open source content management system. A C++ library on \
+Haiku's own kits: the Network Kit's BHttpSession for HTTP and BJson for JSON, \
+with a class per value type and a blocking method per operation of the \
+Exponential::Client class.
+
+It is generated from the kernel's headless contract (OpenAPI 3.1), so its \
+types and operations are those every installation serves."
+HOMEPAGE="https://github.com/se7enxweb/exponentialcms-client-haiku"
+COPYRIGHT="2026 7x (se7enx.com)
+	Exponential Foundation and 7x"
+LICENSE="MIT
+	GNU LGPL v2.1
+	GNU GPL v2"
+REVISION="1"
+SOURCE_URI="https://github.com/se7enxweb/exponentialcms-client-haiku/archive/v$portVersion.tar.gz"
+CHECKSUM_SHA256="270fe71d7fe65edab87c8088e1375e8cf2703e2629a5a86bb4cfb81d10de9012"
+SOURCE_DIR="exponentialcms-client-haiku-$portVersion"
+
+ARCHITECTURES="all !x86_gcc2"
+SECONDARY_ARCHITECTURES="x86"
+
+libVersion="$portVersion"
+libVersionCompat="$libVersion compat >= 0"
+
+PROVIDES="
+	exponentialcms_client$secondaryArchSuffix = $portVersion
+	lib:libexponentialcms_client$secondaryArchSuffix = $libVersionCompat
+	"
+REQUIRES="
+	haiku$secondaryArchSuffix
+	"
+
+PROVIDES_devel="
+	exponentialcms_client${secondaryArchSuffix}_devel = $portVersion
+	devel:libexponentialcms_client$secondaryArchSuffix = $libVersionCompat
+	"
+REQUIRES_devel="
+	exponentialcms_client$secondaryArchSuffix == $portVersion base
+	"
+
+BUILD_REQUIRES="
+	haiku${secondaryArchSuffix}_devel
+	"
+BUILD_PREREQUIRES="
+	cmd:cmake
+	cmd:g++$secondaryArchSuffix
+	cmd:ld$secondaryArchSuffix
+	cmd:ninja
+	cmd:sed
+	"
+
+defineDebugInfoPackage exponentialcms_client$secondaryArchSuffix \
+	"$libDir"/libexponentialcms_client.so.$libVersion
+
+BUILD()
+{
+	cmake -B build -S . -G Ninja \
+		$cmakeDirArgs \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DHAIKU_DEVELOP=/boot/system/develop \
+		-DHAIKU_LIB_DIR=/boot/system/develop/lib$secondaryArchSubDir \
+		-DEXP_BUILD_EXAMPLE=OFF
+	cmake --build build $jobArgs
+}
+
+INSTALL()
+{
+	cmake --install build
+
+	prepareInstalledDevelLib libexponentialcms_client
+	fixPkgconfig
+
+	packageEntries devel \
+		"$developDir" \
+		"$libDir"/cmake
+}
