@@ -180,7 +180,7 @@ Client::Call(const char* path, const char* query, BMessage& result)
 }
 
 status_t
-Client::AccessCapabilities(const char* nodeIds, AccessCapabilities& result)
+Client::AccessCapabilities(const char* nodeIds, Exponential::AccessCapabilities& result)
 {
 	BString requestPath("/access/capabilities");
 	BString requestQuery;
@@ -188,12 +188,12 @@ Client::AccessCapabilities(const char* nodeIds, AccessCapabilities& result)
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = AccessCapabilities::FromMessage(answer);
+		result = Exponential::AccessCapabilities::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::AccessCheck(const char* functions, AccessChecks& result)
+Client::AccessCheck(const char* functions, Exponential::AccessChecks& result)
 {
 	BString requestPath("/access/check");
 	BString requestQuery;
@@ -201,24 +201,24 @@ Client::AccessCheck(const char* functions, AccessChecks& result)
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = AccessChecks::FromMessage(answer);
+		result = Exponential::AccessChecks::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::ListClasses(ContentClassList& result)
+Client::ListClasses(Exponential::ContentClassList& result)
 {
 	BString requestPath("/classes");
 	BString requestQuery;
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = ContentClassList::FromMessage(answer);
+		result = Exponential::ContentClassList::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::GetClass(const char* identifier, ContentClass& result)
+Client::GetClass(const char* identifier, Exponential::ContentClass& result)
 {
 	BString requestPath("/classes/{identifier}");
 	requestPath.ReplaceFirst("{identifier}", Escape(identifier).String());
@@ -226,12 +226,12 @@ Client::GetClass(const char* identifier, ContentClass& result)
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = ContentClass::FromMessage(answer);
+		result = Exponential::ContentClass::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::GetContentByRemoteId(const char* remoteId, Content& result, const GetContentByRemoteIdQuery& query)
+Client::GetContentByRemoteId(const char* remoteId, Exponential::Content& result, const Exponential::GetContentByRemoteIdQuery& query)
 {
 	BString requestPath("/content/remote/{remoteId}");
 	requestPath.ReplaceFirst("{remoteId}", Escape(remoteId).String());
@@ -243,12 +243,12 @@ Client::GetContentByRemoteId(const char* remoteId, Content& result, const GetCon
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = Content::FromMessage(answer);
+		result = Exponential::Content::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::GetContent(int64 contentId, Content& result, const GetContentQuery& query)
+Client::GetContent(int64 contentId, Exponential::Content& result, const Exponential::GetContentQuery& query)
 {
 	BString requestPath("/content/{contentId}");
 	BString contentIdString;
@@ -262,24 +262,24 @@ Client::GetContent(int64 contentId, Content& result, const GetContentQuery& quer
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = Content::FromMessage(answer);
+		result = Exponential::Content::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::EditorialCapabilities(EditorialCapabilities& result)
+Client::EditorialCapabilities(Exponential::EditorialCapabilities& result)
 {
 	BString requestPath("/editorial/capabilities");
 	BString requestQuery;
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = EditorialCapabilities::FromMessage(answer);
+		result = Exponential::EditorialCapabilities::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::EditorialInbox(EditorialInbox& result, const EditorialInboxQuery& query)
+Client::EditorialInbox(Exponential::EditorialInbox& result, const Exponential::EditorialInboxQuery& query)
 {
 	BString requestPath("/editorial/inbox");
 	BString requestQuery;
@@ -296,12 +296,12 @@ Client::EditorialInbox(EditorialInbox& result, const EditorialInboxQuery& query)
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = EditorialInbox::FromMessage(answer);
+		result = Exponential::EditorialInbox::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::EditorialMyDrafts(EditorialMyDraftPage& result, const EditorialMyDraftsQuery& query)
+Client::EditorialMyDrafts(Exponential::EditorialMyDraftPage& result, const Exponential::EditorialMyDraftsQuery& query)
 {
 	BString requestPath("/editorial/my-drafts");
 	BString requestQuery;
@@ -312,12 +312,12 @@ Client::EditorialMyDrafts(EditorialMyDraftPage& result, const EditorialMyDraftsQ
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = EditorialMyDraftPage::FromMessage(answer);
+		result = Exponential::EditorialMyDraftPage::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::EditorialDiff(int64 objectId, int64 from, EditorialDiff& result, const EditorialDiffQuery& query)
+Client::EditorialDiff(int64 objectId, int64 from, Exponential::EditorialDiff& result, const Exponential::EditorialDiffQuery& query)
 {
 	BString requestPath("/editorial/objects/{objectId}/diff");
 	BString objectIdString;
@@ -332,12 +332,12 @@ Client::EditorialDiff(int64 objectId, int64 from, EditorialDiff& result, const E
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = EditorialDiff::FromMessage(answer);
+		result = Exponential::EditorialDiff::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::EditorialEditing(int64 objectId, EditorialEditing& result)
+Client::EditorialEditing(int64 objectId, Exponential::EditorialEditing& result)
 {
 	BString requestPath("/editorial/objects/{objectId}/editing");
 	BString objectIdString;
@@ -347,12 +347,12 @@ Client::EditorialEditing(int64 objectId, EditorialEditing& result)
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = EditorialEditing::FromMessage(answer);
+		result = Exponential::EditorialEditing::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::EditorialLockGet(int64 objectId, EditorialLock& result, const EditorialLockGetQuery& query)
+Client::EditorialLockGet(int64 objectId, Exponential::EditorialLock& result, const Exponential::EditorialLockGetQuery& query)
 {
 	BString requestPath("/editorial/objects/{objectId}/lock");
 	BString objectIdString;
@@ -364,12 +364,12 @@ Client::EditorialLockGet(int64 objectId, EditorialLock& result, const EditorialL
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = EditorialLock::FromMessage(answer);
+		result = Exponential::EditorialLock::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::EditorialSchedule(int64 objectId, EditorialSchedule& result)
+Client::EditorialSchedule(int64 objectId, Exponential::EditorialSchedule& result)
 {
 	BString requestPath("/editorial/objects/{objectId}/schedule");
 	BString objectIdString;
@@ -379,12 +379,12 @@ Client::EditorialSchedule(int64 objectId, EditorialSchedule& result)
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = EditorialSchedule::FromMessage(answer);
+		result = Exponential::EditorialSchedule::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::EditorialVersions(int64 objectId, EditorialVersionPage& result, const EditorialVersionsQuery& query)
+Client::EditorialVersions(int64 objectId, Exponential::EditorialVersionPage& result, const Exponential::EditorialVersionsQuery& query)
 {
 	BString requestPath("/editorial/objects/{objectId}/versions");
 	BString objectIdString;
@@ -400,12 +400,12 @@ Client::EditorialVersions(int64 objectId, EditorialVersionPage& result, const Ed
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = EditorialVersionPage::FromMessage(answer);
+		result = Exponential::EditorialVersionPage::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::EditorialVersion(int64 objectId, int64 version, EditorialVersion& result)
+Client::EditorialVersion(int64 objectId, int64 version, Exponential::EditorialVersion& result)
 {
 	BString requestPath("/editorial/objects/{objectId}/versions/{version}");
 	BString objectIdString;
@@ -418,12 +418,12 @@ Client::EditorialVersion(int64 objectId, int64 version, EditorialVersion& result
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = EditorialVersion::FromMessage(answer);
+		result = Exponential::EditorialVersion::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::EditorialDraftsForm(int64 objectId, int64 version, EditorialForm& result, const EditorialDraftsFormQuery& query)
+Client::EditorialDraftsForm(int64 objectId, int64 version, Exponential::EditorialForm& result, const Exponential::EditorialDraftsFormQuery& query)
 {
 	BString requestPath("/editorial/objects/{objectId}/versions/{version}/form");
 	BString objectIdString;
@@ -438,12 +438,12 @@ Client::EditorialDraftsForm(int64 objectId, int64 version, EditorialForm& result
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = EditorialForm::FromMessage(answer);
+		result = Exponential::EditorialForm::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::GetLocation(int64 locationId, Content& result, const GetLocationQuery& query)
+Client::GetLocation(int64 locationId, Exponential::Content& result, const Exponential::GetLocationQuery& query)
 {
 	BString requestPath("/locations/{locationId}");
 	BString locationIdString;
@@ -457,12 +457,12 @@ Client::GetLocation(int64 locationId, Content& result, const GetLocationQuery& q
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = Content::FromMessage(answer);
+		result = Exponential::Content::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::ListChildren(int64 locationId, ContentPage& result, const ListChildrenQuery& query)
+Client::ListChildren(int64 locationId, Exponential::ContentPage& result, const Exponential::ListChildrenQuery& query)
 {
 	BString requestPath("/locations/{locationId}/children");
 	BString locationIdString;
@@ -490,24 +490,24 @@ Client::ListChildren(int64 locationId, ContentPage& result, const ListChildrenQu
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = ContentPage::FromMessage(answer);
+		result = Exponential::ContentPage::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::MediaAliases(MediaAliases& result)
+Client::MediaAliases(Exponential::MediaAliases& result)
 {
 	BString requestPath("/media/aliases");
 	BString requestQuery;
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = MediaAliases::FromMessage(answer);
+		result = Exponential::MediaAliases::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::MediaMetadata(int64 contentId, const char* attribute, MediaMetadata& result, const MediaMetadataQuery& query)
+Client::MediaMetadata(int64 contentId, const char* attribute, Exponential::MediaMetadata& result, const Exponential::MediaMetadataQuery& query)
 {
 	BString requestPath("/media/files/{contentId}/{attribute}");
 	BString contentIdString;
@@ -520,12 +520,12 @@ Client::MediaMetadata(int64 contentId, const char* attribute, MediaMetadata& res
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = MediaMetadata::FromMessage(answer);
+		result = Exponential::MediaMetadata::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::MediaImage(int64 contentId, const char* attribute, MediaImage& result, const MediaImageQuery& query)
+Client::MediaImage(int64 contentId, const char* attribute, Exponential::MediaImage& result, const Exponential::MediaImageQuery& query)
 {
 	BString requestPath("/media/images/{contentId}/{attribute}");
 	BString contentIdString;
@@ -540,12 +540,12 @@ Client::MediaImage(int64 contentId, const char* attribute, MediaImage& result, c
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = MediaImage::FromMessage(answer);
+		result = Exponential::MediaImage::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::MediaUploadStatus(const char* uploadId, MediaUpload& result)
+Client::MediaUploadStatus(const char* uploadId, Exponential::MediaUpload& result)
 {
 	BString requestPath("/media/uploads/{uploadId}");
 	requestPath.ReplaceFirst("{uploadId}", Escape(uploadId).String());
@@ -553,7 +553,7 @@ Client::MediaUploadStatus(const char* uploadId, MediaUpload& result)
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = MediaUpload::FromMessage(answer);
+		result = Exponential::MediaUpload::FromMessage(answer);
 	return outcome;
 }
 
@@ -566,7 +566,7 @@ Client::GetOpenApiDocument(BMessage& result)
 }
 
 status_t
-Client::ResolvePath(Content& result, const ResolvePathQuery& query)
+Client::ResolvePath(Exponential::Content& result, const Exponential::ResolvePathQuery& query)
 {
 	BString requestPath("/resolve");
 	BString requestQuery;
@@ -581,12 +581,12 @@ Client::ResolvePath(Content& result, const ResolvePathQuery& query)
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = Content::FromMessage(answer);
+		result = Exponential::Content::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::Search(const char* q, ContentPage& result, const SearchQuery& query)
+Client::Search(const char* q, Exponential::ContentPage& result, const Exponential::SearchQuery& query)
 {
 	BString requestPath("/search");
 	BString requestQuery;
@@ -608,19 +608,19 @@ Client::Search(const char* q, ContentPage& result, const SearchQuery& query)
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = ContentPage::FromMessage(answer);
+		result = Exponential::ContentPage::FromMessage(answer);
 	return outcome;
 }
 
 status_t
-Client::GetVersion(Version& result)
+Client::GetVersion(Exponential::Version& result)
 {
 	BString requestPath("/version");
 	BString requestQuery;
 	BMessage answer;
 	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
 	if (outcome == B_OK)
-		result = Version::FromMessage(answer);
+		result = Exponential::Version::FromMessage(answer);
 	return outcome;
 }
 

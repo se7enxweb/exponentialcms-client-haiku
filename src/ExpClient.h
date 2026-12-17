@@ -174,57 +174,57 @@ public:
 			status_t			Call(const char* path, const char* query, BMessage& result);
 
 	/** What the requester may do with each node: read, edit, remove, hide, move, locations, create (which classes), t GET /access/capabilities */
-			status_t			AccessCapabilities(const char* nodeIds, AccessCapabilities& result);
+			status_t			AccessCapabilities(const char* nodeIds, Exponential::AccessCapabilities& result);
 	/** Whether the requester holds module functions (content/create, shop/buy ...): yes, limited or no. GET /access/check */
-			status_t			AccessCheck(const char* functions, AccessChecks& result);
+			status_t			AccessCheck(const char* functions, Exponential::AccessChecks& result);
 	/** The content classes of the API and their fields. GET /classes */
-			status_t			ListClasses(ContentClassList& result);
+			status_t			ListClasses(Exponential::ContentClassList& result);
 	/** One content class. GET /classes/{identifier} */
-			status_t			GetClass(const char* identifier, ContentClass& result);
+			status_t			GetClass(const char* identifier, Exponential::ContentClass& result);
 	/** Content by its remote id. GET /content/remote/{remoteId} */
-			status_t			GetContentByRemoteId(const char* remoteId, Content& result, const GetContentByRemoteIdQuery& query = GetContentByRemoteIdQuery());
+			status_t			GetContentByRemoteId(const char* remoteId, Exponential::Content& result, const Exponential::GetContentByRemoteIdQuery& query = Exponential::GetContentByRemoteIdQuery());
 	/** Content by its id. GET /content/{contentId} */
-			status_t			GetContent(int64 contentId, Content& result, const GetContentQuery& query = GetContentQuery());
+			status_t			GetContent(int64 contentId, Exponential::Content& result, const Exponential::GetContentQuery& query = Exponential::GetContentQuery());
 	/** What a client needs to know before it edits: settings, upload limit, languages. GET /editorial/capabilities */
-			status_t			EditorialCapabilities(EditorialCapabilities& result);
+			status_t			EditorialCapabilities(Exponential::EditorialCapabilities& result);
 	/** The collaboration inbox of the requester: approvals and other items, newest first. GET /editorial/inbox */
-			status_t			EditorialInbox(EditorialInbox& result, const EditorialInboxQuery& query = EditorialInboxQuery());
+			status_t			EditorialInbox(Exponential::EditorialInbox& result, const Exponential::EditorialInboxQuery& query = Exponential::EditorialInboxQuery());
 	/** The drafts of the requester, newest first (content/draft). GET /editorial/my-drafts */
-			status_t			EditorialMyDrafts(EditorialMyDraftPage& result, const EditorialMyDraftsQuery& query = EditorialMyDraftsQuery());
+			status_t			EditorialMyDrafts(Exponential::EditorialMyDraftPage& result, const Exponential::EditorialMyDraftsQuery& query = Exponential::EditorialMyDraftsQuery());
 	/** The field-wise difference of two versions of an object. GET /editorial/objects/{objectId}/diff */
-			status_t			EditorialDiff(int64 objectId, int64 from, EditorialDiff& result, const EditorialDiffQuery& query = EditorialDiffQuery());
+			status_t			EditorialDiff(int64 objectId, int64 from, Exponential::EditorialDiff& result, const Exponential::EditorialDiffQuery& query = Exponential::EditorialDiffQuery());
 	/** Who is editing an object: its drafts changed in the last hour, by version, language and author id. GET /editorial/objects/{objectId}/editing */
-			status_t			EditorialEditing(int64 objectId, EditorialEditing& result);
+			status_t			EditorialEditing(int64 objectId, Exponential::EditorialEditing& result);
 	/** Who holds an object in a language for editing, since when and until when. GET /editorial/objects/{objectId}/lock */
-			status_t			EditorialLockGet(int64 objectId, EditorialLock& result, const EditorialLockGetQuery& query = EditorialLockGetQuery());
+			status_t			EditorialLockGet(int64 objectId, Exponential::EditorialLock& result, const Exponential::EditorialLockGetQuery& query = Exponential::EditorialLockGetQuery());
 	/** When an object is to be published and taken down, and whether its class can be scheduled. GET /editorial/objects/{objectId}/schedule */
-			status_t			EditorialSchedule(int64 objectId, EditorialSchedule& result);
+			status_t			EditorialSchedule(int64 objectId, Exponential::EditorialSchedule& result);
 	/** The versions of an object the requester may read, newest first. GET /editorial/objects/{objectId}/versions */
-			status_t			EditorialVersions(int64 objectId, EditorialVersionPage& result, const EditorialVersionsQuery& query = EditorialVersionsQuery());
+			status_t			EditorialVersions(int64 objectId, Exponential::EditorialVersionPage& result, const Exponential::EditorialVersionsQuery& query = Exponential::EditorialVersionsQuery());
 	/** One version of an object. GET /editorial/objects/{objectId}/versions/{version} */
-			status_t			EditorialVersion(int64 objectId, int64 version, EditorialVersion& result);
+			status_t			EditorialVersion(int64 objectId, int64 version, Exponential::EditorialVersion& result);
 	/** What the edit form of a draft of the requester shows (content/edit/edit.tpl): the object, its class, the langu GET /editorial/objects/{objectId}/versions/{version}/form */
-			status_t			EditorialDraftsForm(int64 objectId, int64 version, EditorialForm& result, const EditorialDraftsFormQuery& query = EditorialDraftsFormQuery());
+			status_t			EditorialDraftsForm(int64 objectId, int64 version, Exponential::EditorialForm& result, const Exponential::EditorialDraftsFormQuery& query = Exponential::EditorialDraftsFormQuery());
 	/** The content at a location. GET /locations/{locationId} */
-			status_t			GetLocation(int64 locationId, Content& result, const GetLocationQuery& query = GetLocationQuery());
+			status_t			GetLocation(int64 locationId, Exponential::Content& result, const Exponential::GetLocationQuery& query = Exponential::GetLocationQuery());
 	/** The content below a location. GET /locations/{locationId}/children */
-			status_t			ListChildren(int64 locationId, ContentPage& result, const ListChildrenQuery& query = ListChildrenQuery());
+			status_t			ListChildren(int64 locationId, Exponential::ContentPage& result, const Exponential::ListChildrenQuery& query = Exponential::ListChildrenQuery());
 	/** The image aliases of the site: sizes, filters and the formats it negotiates. GET /media/aliases */
-			status_t			MediaAliases(MediaAliases& result);
+			status_t			MediaAliases(Exponential::MediaAliases& result);
 	/** An image or file field: name, type, size, dimensions, PDF pages and EXIF without position. GET /media/files/{contentId}/{attribute} */
-			status_t			MediaMetadata(int64 contentId, const char* attribute, MediaMetadata& result, const MediaMetadataQuery& query = MediaMetadataQuery());
+			status_t			MediaMetadata(int64 contentId, const char* attribute, Exponential::MediaMetadata& result, const Exponential::MediaMetadataQuery& query = Exponential::MediaMetadataQuery());
 	/** An image field: its variations, a srcset, the focal point and crop, the alternative text. GET /media/images/{contentId}/{attribute} */
-			status_t			MediaImage(int64 contentId, const char* attribute, MediaImage& result, const MediaImageQuery& query = MediaImageQuery());
+			status_t			MediaImage(int64 contentId, const char* attribute, Exponential::MediaImage& result, const Exponential::MediaImageQuery& query = Exponential::MediaImageQuery());
 	/** An upload of the requester: received, refused with the reason, committed. GET /media/uploads/{uploadId} */
-			status_t			MediaUploadStatus(const char* uploadId, MediaUpload& result);
+			status_t			MediaUploadStatus(const char* uploadId, Exponential::MediaUpload& result);
 	/** This document (also at /api/openapi.json). GET /openapi.json */
 			status_t			GetOpenApiDocument(BMessage& result);
 	/** The content at a URL alias of the site (/about/company). GET /resolve */
-			status_t			ResolvePath(Content& result, const ResolvePathQuery& query = ResolvePathQuery());
+			status_t			ResolvePath(Exponential::Content& result, const Exponential::ResolvePathQuery& query = Exponential::ResolvePathQuery());
 	/** Search with the search engine of the site. GET /search */
-			status_t			Search(const char* q, ContentPage& result, const SearchQuery& query = SearchQuery());
+			status_t			Search(const char* q, Exponential::ContentPage& result, const Exponential::SearchQuery& query = Exponential::SearchQuery());
 	/** The API version, the kernel version and the schema hashes. GET /version */
-			status_t			GetVersion(Version& result);
+			status_t			GetVersion(Exponential::Version& result);
 
 	static	BString				Escape(const char* value);
 
