@@ -10,6 +10,10 @@
 - Updated: `GET /resolve` takes `urlAlias`; `path` is deprecated and still accepted.
 - Updated: `Content` is one object schema instead of an `allOf`, every cacheable GET takes `If-None-Match`, and eztags
   fields carry `<field>_tags`.
+- Updated: The generated methods of `Exponential::Client` name their model and query types in full
+  (`Exponential::AccessCapabilities`): several operations of the contract share their name with the type they answer.
+- Updated: CI checks the newest HaikuPorts recipe while the version being prepared has none yet; the 0.0.2 recipe
+  follows the tag v0.0.2, whose archive checksum it carries.
 
 ## 0.0.1
 

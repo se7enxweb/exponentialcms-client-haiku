@@ -262,9 +262,10 @@ def signature(o, qualified=False):
     args = []
     for _, m, is_int, _ in o["path_args"] + o["required_query"]:
         args.append(f"{'int64' if is_int else 'const char*'} {m}")
-    args.append(f"{o['cls'] if o['cls'] else 'BMessage'}& result")
+    # the model types are named Exponential:: in full: an operation of Client may share its name (AccessCapabilities)
+    args.append(f"{'Exponential::' + o['cls'] if o['cls'] else 'BMessage'}& result")
     if o["optional_query"]:
-        args.append(f"const {o['name']}Query& query{'' if qualified else ' = ' + o['name'] + 'Query()'}")
+        args.append(f"const Exponential::{o['name']}Query& query{'' if qualified else ' = Exponential::' + o['name'] + 'Query()'}")
     return ", ".join(args)
 
 
@@ -462,7 +463,7 @@ for o in ops:
         cc.append("\tBMessage answer;")
         cc.append("\tstatus_t outcome = Call(requestPath.String(), requestQuery.String(), answer);")
         cc.append("\tif (outcome == B_OK)")
-        cc.append(f"\t\tresult = {o['cls']}::FromMessage(answer);")
+        cc.append(f"\t\tresult = Exponential::{o['cls']}::FromMessage(answer);")
         cc.append("\treturn outcome;")
     else:
         cc.append("\treturn Call(requestPath.String(), requestQuery.String(), result);")

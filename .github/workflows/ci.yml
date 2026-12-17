@@ -56,7 +56,8 @@ jobs:
           name: exponentialcms-client-haiku-${{ matrix.arch }}
           path: out/
 
-  # The HaikuPorts recipe is valid shell and names this version.
+  # The HaikuPorts recipe is valid shell and names this version. A recipe carries the checksum of its version's tag
+  # archive, so it can only be added once that tag exists: until then the newest recipe of an earlier version is checked.
   recipe:
     runs-on: ubuntu-latest
     steps:
@@ -64,8 +65,15 @@ jobs:
       - name: Recipe
         run: |
           version=$(cat VERSION)
-          recipe=haikuports/dev-libs/exponentialcms_client/exponentialcms_client-$version.recipe
-          test -f "$recipe" || { echo "::error::$recipe is missing"; exit 1; }
+          dir=haikuports/dev-libs/exponentialcms_client
+          recipe=$dir/exponentialcms_client-$version.recipe
+          if [ ! -f "$recipe" ]; then
+            recipe=$(ls "$dir"/exponentialcms_client-*.recipe 2>/dev/null | sort -V | tail -n 1)
+            test -n "$recipe" || { echo "::error::$dir has no recipe"; exit 1; }
+            older=$(basename "$recipe" .recipe); older=${older#exponentialcms_client-}
+            [ "$(printf '%s\n%s\n' "$older" "$version" | sort -V | tail -n 1)" = "$version" ] || { echo "::error::$recipe is newer than $version"; exit 1; }
+            echo "::notice::no recipe for $version yet (it follows the tag v$version); checking $recipe"
+          fi
           bash -n "$recipe"
           for v in SUMMARY DESCRIPTION HOMEPAGE COPYRIGHT LICENSE REVISION SOURCE_URI ARCHITECTURES PROVIDES REQUIRES BUILD_REQUIRES BUILD_PREREQUIRES; do
             grep -q "^$v=" "$recipe" || { echo "::error::$recipe has no $v"; exit 1; }
