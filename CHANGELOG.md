@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added: The HaikuPorts recipe of 0.0.2 (`haikuports/dev-libs/exponentialcms_client/`), with the checksum of the tag
+  archive v0.0.2.
+
 ## 0.0.2
 
 - Updated: The client is generated from the kernel's core contract `share/api/exponential-core.openapi.json`
