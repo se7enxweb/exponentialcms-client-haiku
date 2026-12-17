@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generates the Haiku (C++) client of the Exponential content REST API from schema/exponential-core.openapi.json.
 
-    python3 scripts/generate.py [schema] [outdir]     (default: schema/exponential-core.openapi.json, src)
+    python3 scripts/generate.py [schema] [outdir]     (default: schema/exponential-$CONTRACT.openapi.json with CONTRACT=core|extended, default core; src)
 
 Writes src/ExpModels.h, src/ExpModels.cpp, src/ExpClient.h and src/ExpClient.cpp. Every object schema of the contract
 becomes a class with public fields and FromMessage() over the BMessage that BJson::Parse() makes of an answer; every
@@ -14,7 +14,7 @@ import os
 import re
 import sys
 
-SCHEMA = sys.argv[1] if len(sys.argv) > 1 else "schema/exponential-core.openapi.json"
+SCHEMA = sys.argv[1] if len(sys.argv) > 1 else f"schema/exponential-{os.environ.get('CONTRACT', 'core')}.openapi.json"
 OUTDIR = sys.argv[2] if len(sys.argv) > 2 else "src"
 doc = json.load(open(SCHEMA))
 schemas = doc["components"]["schemas"]
