@@ -9,9 +9,12 @@
 #include <string.h>
 
 #include <exception>
+#include <memory>
+#include <string_view>
 #include <utility>
 
 #include <Autolock.h>
+#include <DataIO.h>
 #include <Json.h>
 #include <Url.h>
 
@@ -115,6 +118,12 @@ Client::Escape(const char* value)
 status_t
 Client::Call(const char* path, const char* query, BMessage& result)
 {
+	return Send("GET", path, query, NULL, result);
+}
+
+status_t
+Client::Send(const char* method, const char* path, const char* query, const char* requestBody, BMessage& result)
+{
 	BString url(fBaseUrl);
 	url << path;
 	if (query != NULL && query[0] == '&')
@@ -141,7 +150,15 @@ Client::Call(const char* path, const char* query, BMessage& result)
 	BString body;
 	try {
 		BHttpRequest request(BUrl(url.String()));
+		request.SetMethod(BHttpMethod(std::string_view(method)));
 		request.SetFields(fields);
+		if (requestBody != NULL) {
+			size_t length = strlen(requestBody);
+			auto input = std::make_unique<BMallocIO>();
+			input->Write(requestBody, length);
+			input->Seek(0, SEEK_SET);
+			request.SetRequestBody(std::move(input), "application/json", (off_t)length);
+		}
 		request.SetTimeout(timeout);
 		BHttpResult answer = fPrivate->session.Execute(std::move(request));
 		status = answer.Status().code;
@@ -186,7 +203,7 @@ Client::AccessCapabilities(const char* nodeIds, Exponential::AccessCapabilities&
 	BString requestQuery;
 	requestQuery << "&nodeIds=" << Escape(nodeIds);
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::AccessCapabilities::FromMessage(answer);
 	return outcome;
@@ -199,7 +216,7 @@ Client::AccessCheck(const char* functions, Exponential::AccessChecks& result)
 	BString requestQuery;
 	requestQuery << "&functions=" << Escape(functions);
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::AccessChecks::FromMessage(answer);
 	return outcome;
@@ -211,7 +228,7 @@ Client::ListClasses(Exponential::ContentClassList& result)
 	BString requestPath("/classes");
 	BString requestQuery;
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::ContentClassList::FromMessage(answer);
 	return outcome;
@@ -224,7 +241,7 @@ Client::GetClass(const char* identifier, Exponential::ContentClass& result)
 	requestPath.ReplaceFirst("{identifier}", Escape(identifier).String());
 	BString requestQuery;
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::ContentClass::FromMessage(answer);
 	return outcome;
@@ -241,7 +258,7 @@ Client::GetContentByRemoteId(const char* remoteId, Exponential::Content& result,
 	if (query.imageAliases && query.imageAliases->Length() > 0)
 		requestQuery << "&imageAliases=" << Escape(query.imageAliases->String());
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::Content::FromMessage(answer);
 	return outcome;
@@ -260,9 +277,54 @@ Client::GetContent(int64 contentId, Exponential::Content& result, const Exponent
 	if (query.imageAliases && query.imageAliases->Length() > 0)
 		requestQuery << "&imageAliases=" << Escape(query.imageAliases->String());
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::Content::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialApprovalApprove(int64 itemId, const char* body, Exponential::EditorialInboxItem& result)
+{
+	BString requestPath("/editorial/approvals/{itemId}/approve");
+	BString itemIdString;
+	itemIdString << itemId;
+	requestPath.ReplaceFirst("{itemId}", itemIdString.String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), body, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialInboxItem::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialApprovalComment(int64 itemId, const char* body, Exponential::EditorialInboxItem& result)
+{
+	BString requestPath("/editorial/approvals/{itemId}/comments");
+	BString itemIdString;
+	itemIdString << itemId;
+	requestPath.ReplaceFirst("{itemId}", itemIdString.String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), body, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialInboxItem::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialApprovalReject(int64 itemId, const char* body, Exponential::EditorialInboxItem& result)
+{
+	BString requestPath("/editorial/approvals/{itemId}/reject");
+	BString itemIdString;
+	itemIdString << itemId;
+	requestPath.ReplaceFirst("{itemId}", itemIdString.String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), body, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialInboxItem::FromMessage(answer);
 	return outcome;
 }
 
@@ -272,9 +334,21 @@ Client::EditorialCapabilities(Exponential::EditorialCapabilities& result)
 	BString requestPath("/editorial/capabilities");
 	BString requestQuery;
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::EditorialCapabilities::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialContentCreate(const char* body, Exponential::EditorialContentResult& result)
+{
+	BString requestPath("/editorial/content");
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), body, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialContentResult::FromMessage(answer);
 	return outcome;
 }
 
@@ -294,9 +368,69 @@ Client::EditorialInbox(Exponential::EditorialInbox& result, const Exponential::E
 	if (query.offset)
 		requestQuery << "&offset=" << *query.offset;
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::EditorialInbox::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialLocationRemove(int64 nodeId, const char* body, Exponential::EditorialContentResult& result)
+{
+	BString requestPath("/editorial/locations/{nodeId}");
+	BString nodeIdString;
+	nodeIdString << nodeId;
+	requestPath.ReplaceFirst("{nodeId}", nodeIdString.String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("DELETE", requestPath.String(), requestQuery.String(), body, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialContentResult::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialLocationHide(int64 nodeId, Exponential::EditorialContentResult& result)
+{
+	BString requestPath("/editorial/locations/{nodeId}/hide");
+	BString nodeIdString;
+	nodeIdString << nodeId;
+	requestPath.ReplaceFirst("{nodeId}", nodeIdString.String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), NULL, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialContentResult::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialLocationMove(int64 nodeId, const char* body, Exponential::EditorialContentResult& result)
+{
+	BString requestPath("/editorial/locations/{nodeId}/move");
+	BString nodeIdString;
+	nodeIdString << nodeId;
+	requestPath.ReplaceFirst("{nodeId}", nodeIdString.String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), body, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialContentResult::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialLocationReveal(int64 nodeId, Exponential::EditorialContentResult& result)
+{
+	BString requestPath("/editorial/locations/{nodeId}/reveal");
+	BString nodeIdString;
+	nodeIdString << nodeId;
+	requestPath.ReplaceFirst("{nodeId}", nodeIdString.String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), NULL, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialContentResult::FromMessage(answer);
 	return outcome;
 }
 
@@ -310,7 +444,7 @@ Client::EditorialMyDrafts(Exponential::EditorialMyDraftPage& result, const Expon
 	if (query.offset)
 		requestQuery << "&offset=" << *query.offset;
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::EditorialMyDraftPage::FromMessage(answer);
 	return outcome;
@@ -330,9 +464,24 @@ Client::EditorialDiff(int64 objectId, int64 from, Exponential::EditorialDiff& re
 	if (query.language && query.language->Length() > 0)
 		requestQuery << "&language=" << Escape(query.language->String());
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::EditorialDiff::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialDraftsCreate(int64 objectId, const char* body, Exponential::EditorialVersion& result)
+{
+	BString requestPath("/editorial/objects/{objectId}/drafts");
+	BString objectIdString;
+	objectIdString << objectId;
+	requestPath.ReplaceFirst("{objectId}", objectIdString.String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), body, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialVersion::FromMessage(answer);
 	return outcome;
 }
 
@@ -345,9 +494,39 @@ Client::EditorialEditing(int64 objectId, Exponential::EditorialEditing& result)
 	requestPath.ReplaceFirst("{objectId}", objectIdString.String());
 	BString requestQuery;
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::EditorialEditing::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialLocationAdd(int64 objectId, const char* body, Exponential::EditorialContentResult& result)
+{
+	BString requestPath("/editorial/objects/{objectId}/locations");
+	BString objectIdString;
+	objectIdString << objectId;
+	requestPath.ReplaceFirst("{objectId}", objectIdString.String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), body, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialContentResult::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialLockAcquire(int64 objectId, const char* body, Exponential::EditorialLock& result)
+{
+	BString requestPath("/editorial/objects/{objectId}/lock");
+	BString objectIdString;
+	objectIdString << objectId;
+	requestPath.ReplaceFirst("{objectId}", objectIdString.String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), body, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialLock::FromMessage(answer);
 	return outcome;
 }
 
@@ -362,7 +541,37 @@ Client::EditorialLockGet(int64 objectId, Exponential::EditorialLock& result, con
 	if (query.language && query.language->Length() > 0)
 		requestQuery << "&language=" << Escape(query.language->String());
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialLock::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialLockForceRelease(int64 objectId, const char* body, Exponential::EditorialLock& result)
+{
+	BString requestPath("/editorial/objects/{objectId}/lock/force-release");
+	BString objectIdString;
+	objectIdString << objectId;
+	requestPath.ReplaceFirst("{objectId}", objectIdString.String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), body, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialLock::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialLockRelease(int64 objectId, const char* body, Exponential::EditorialLock& result)
+{
+	BString requestPath("/editorial/objects/{objectId}/lock/release");
+	BString objectIdString;
+	objectIdString << objectId;
+	requestPath.ReplaceFirst("{objectId}", objectIdString.String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), body, answer);
 	if (outcome == B_OK)
 		result = Exponential::EditorialLock::FromMessage(answer);
 	return outcome;
@@ -377,9 +586,41 @@ Client::EditorialSchedule(int64 objectId, Exponential::EditorialSchedule& result
 	requestPath.ReplaceFirst("{objectId}", objectIdString.String());
 	BString requestQuery;
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::EditorialSchedule::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialTranslationAdd(int64 objectId, const char* language, const char* body, Exponential::EditorialContentResult& result)
+{
+	BString requestPath("/editorial/objects/{objectId}/translations/{language}");
+	BString objectIdString;
+	objectIdString << objectId;
+	requestPath.ReplaceFirst("{objectId}", objectIdString.String());
+	requestPath.ReplaceFirst("{language}", Escape(language).String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), body, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialContentResult::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialTranslationRemove(int64 objectId, const char* language, Exponential::EditorialContentResult& result)
+{
+	BString requestPath("/editorial/objects/{objectId}/translations/{language}");
+	BString objectIdString;
+	objectIdString << objectId;
+	requestPath.ReplaceFirst("{objectId}", objectIdString.String());
+	requestPath.ReplaceFirst("{language}", Escape(language).String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("DELETE", requestPath.String(), requestQuery.String(), NULL, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialContentResult::FromMessage(answer);
 	return outcome;
 }
 
@@ -398,7 +639,7 @@ Client::EditorialVersions(int64 objectId, Exponential::EditorialVersionPage& res
 	if (query.offset)
 		requestQuery << "&offset=" << *query.offset;
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::EditorialVersionPage::FromMessage(answer);
 	return outcome;
@@ -416,7 +657,25 @@ Client::EditorialVersion(int64 objectId, int64 version, Exponential::EditorialVe
 	requestPath.ReplaceFirst("{version}", versionString.String());
 	BString requestQuery;
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialVersion::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialDraftsDiscard(int64 objectId, int64 version, Exponential::EditorialVersion& result)
+{
+	BString requestPath("/editorial/objects/{objectId}/versions/{version}/discard");
+	BString objectIdString;
+	objectIdString << objectId;
+	requestPath.ReplaceFirst("{objectId}", objectIdString.String());
+	BString versionString;
+	versionString << version;
+	requestPath.ReplaceFirst("{version}", versionString.String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::EditorialVersion::FromMessage(answer);
 	return outcome;
@@ -436,9 +695,63 @@ Client::EditorialDraftsForm(int64 objectId, int64 version, Exponential::Editoria
 	if (query.language && query.language->Length() > 0)
 		requestQuery << "&language=" << Escape(query.language->String());
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::EditorialForm::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialPreviewToken(int64 objectId, int64 version, const char* body, Exponential::EditorialPreviewToken& result)
+{
+	BString requestPath("/editorial/objects/{objectId}/versions/{version}/preview-token");
+	BString objectIdString;
+	objectIdString << objectId;
+	requestPath.ReplaceFirst("{objectId}", objectIdString.String());
+	BString versionString;
+	versionString << version;
+	requestPath.ReplaceFirst("{version}", versionString.String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), body, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialPreviewToken::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialDraftsPublish(int64 objectId, int64 version, Exponential::EditorialScheduleResult& result)
+{
+	BString requestPath("/editorial/objects/{objectId}/versions/{version}/publish");
+	BString objectIdString;
+	objectIdString << objectId;
+	requestPath.ReplaceFirst("{objectId}", objectIdString.String());
+	BString versionString;
+	versionString << version;
+	requestPath.ReplaceFirst("{version}", versionString.String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), NULL, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialScheduleResult::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::EditorialScheduleSet(int64 objectId, int64 version, const char* body, Exponential::EditorialScheduleResult& result)
+{
+	BString requestPath("/editorial/objects/{objectId}/versions/{version}/schedule");
+	BString objectIdString;
+	objectIdString << objectId;
+	requestPath.ReplaceFirst("{objectId}", objectIdString.String());
+	BString versionString;
+	versionString << version;
+	requestPath.ReplaceFirst("{version}", versionString.String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), body, answer);
+	if (outcome == B_OK)
+		result = Exponential::EditorialScheduleResult::FromMessage(answer);
 	return outcome;
 }
 
@@ -455,7 +768,7 @@ Client::GetLocation(int64 locationId, Exponential::Content& result, const Expone
 	if (query.imageAliases && query.imageAliases->Length() > 0)
 		requestQuery << "&imageAliases=" << Escape(query.imageAliases->String());
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::Content::FromMessage(answer);
 	return outcome;
@@ -488,7 +801,7 @@ Client::ListChildren(int64 locationId, Exponential::ContentPage& result, const E
 	if (query.depth)
 		requestQuery << "&depth=" << *query.depth;
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::ContentPage::FromMessage(answer);
 	return outcome;
@@ -500,7 +813,7 @@ Client::MediaAliases(Exponential::MediaAliases& result)
 	BString requestPath("/media/aliases");
 	BString requestQuery;
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::MediaAliases::FromMessage(answer);
 	return outcome;
@@ -518,7 +831,7 @@ Client::MediaMetadata(int64 contentId, const char* attribute, Exponential::Media
 	if (query.language && query.language->Length() > 0)
 		requestQuery << "&language=" << Escape(query.language->String());
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::MediaMetadata::FromMessage(answer);
 	return outcome;
@@ -538,9 +851,37 @@ Client::MediaImage(int64 contentId, const char* attribute, Exponential::MediaIma
 	if (query.aliases && query.aliases->Length() > 0)
 		requestQuery << "&aliases=" << Escape(query.aliases->String());
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::MediaImage::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::MediaFocalPointSet(int64 contentId, const char* attribute, const char* body, Exponential::MediaFocalPointResult& result)
+{
+	BString requestPath("/media/images/{contentId}/{attribute}/focal-point");
+	BString contentIdString;
+	contentIdString << contentId;
+	requestPath.ReplaceFirst("{contentId}", contentIdString.String());
+	requestPath.ReplaceFirst("{attribute}", Escape(attribute).String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), body, answer);
+	if (outcome == B_OK)
+		result = Exponential::MediaFocalPointResult::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::MediaUploadSign(const char* body, Exponential::MediaUploadSigned& result)
+{
+	BString requestPath("/media/uploads");
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), body, answer);
+	if (outcome == B_OK)
+		result = Exponential::MediaUploadSigned::FromMessage(answer);
 	return outcome;
 }
 
@@ -551,7 +892,20 @@ Client::MediaUploadStatus(const char* uploadId, Exponential::MediaUpload& result
 	requestPath.ReplaceFirst("{uploadId}", Escape(uploadId).String());
 	BString requestQuery;
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
+	if (outcome == B_OK)
+		result = Exponential::MediaUpload::FromMessage(answer);
+	return outcome;
+}
+
+status_t
+Client::MediaUploadCommit(const char* uploadId, const char* body, Exponential::MediaUpload& result)
+{
+	BString requestPath("/media/uploads/{uploadId}/commit");
+	requestPath.ReplaceFirst("{uploadId}", Escape(uploadId).String());
+	BString requestQuery;
+	BMessage answer;
+	status_t outcome = Send("POST", requestPath.String(), requestQuery.String(), body, answer);
 	if (outcome == B_OK)
 		result = Exponential::MediaUpload::FromMessage(answer);
 	return outcome;
@@ -562,7 +916,7 @@ Client::GetOpenApiDocument(BMessage& result)
 {
 	BString requestPath("/openapi.json");
 	BString requestQuery;
-	return Call(requestPath.String(), requestQuery.String(), result);
+	return Send("GET", requestPath.String(), requestQuery.String(), NULL, result);
 }
 
 status_t
@@ -579,7 +933,7 @@ Client::ResolvePath(Exponential::Content& result, const Exponential::ResolvePath
 	if (query.imageAliases && query.imageAliases->Length() > 0)
 		requestQuery << "&imageAliases=" << Escape(query.imageAliases->String());
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::Content::FromMessage(answer);
 	return outcome;
@@ -606,7 +960,7 @@ Client::Search(const char* q, Exponential::ContentPage& result, const Exponentia
 	if (query.cursor && query.cursor->Length() > 0)
 		requestQuery << "&cursor=" << Escape(query.cursor->String());
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::ContentPage::FromMessage(answer);
 	return outcome;
@@ -618,7 +972,7 @@ Client::GetVersion(Exponential::Version& result)
 	BString requestPath("/version");
 	BString requestQuery;
 	BMessage answer;
-	status_t outcome = Call(requestPath.String(), requestQuery.String(), answer);
+	status_t outcome = Send("GET", requestPath.String(), requestQuery.String(), NULL, answer);
 	if (outcome == B_OK)
 		result = Exponential::Version::FromMessage(answer);
 	return outcome;

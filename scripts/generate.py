@@ -5,7 +5,9 @@
 
 Writes src/ExpModels.h, src/ExpModels.cpp, src/ExpClient.h and src/ExpClient.cpp. Every object schema of the contract
 becomes a class with public fields and FromMessage() over the BMessage that BJson::Parse() makes of an answer; every
-GET operation a blocking method of Exponential::Client on the Network Kit's BHttpSession. Fields the generator has no
+operation (GET, POST, PUT, PATCH, DELETE) a blocking method of Exponential::Client on the Network Kit's BHttpSession. A
+write operation takes its request body as JSON text, `const char* body` (NULL: none), sent as application/json; its
+answer is read like a GET answer. Fields the generator has no
 plain C++ type for (one of several types, free objects, lists of lists) stay BMessage; every object also keeps the
 answer as `raw`. Never edit the output: change this script and run it again.
 """
@@ -29,7 +31,7 @@ RESERVED = {"alignas", "alignof", "and", "asm", "auto", "bool", "break", "case",
             "new", "noexcept", "not", "nullptr", "operator", "or", "private", "protected", "public", "register",
             "return", "short", "signed", "sizeof", "static", "struct", "switch", "template", "this", "throw", "true",
             "try", "typedef", "typeid", "typename", "union", "unsigned", "using", "virtual", "void", "volatile",
-            "while", "raw", "result", "query", "FromMessage", "requestPath", "requestQuery", "answer",
+            "while", "raw", "result", "query", "body", "FromMessage", "requestPath", "requestQuery", "answer",
             "outcome"}
 
 
@@ -220,7 +222,7 @@ def param(p):
 ops = []
 for path, items in doc["paths"].items():
     for method, o in items.items():
-        if method != "get":
+        if method not in ("get", "post", "put", "patch", "delete"):
             continue
         path_args, required_query, optional_query = [], [], []
         for p in map(param, o.get("parameters", [])):
@@ -236,7 +238,10 @@ for path, items in doc["paths"].items():
                 optional_query.append(entry)
         resp = o["responses"].get("200", {}).get("content", {}).get("application/json", {}).get("schema", {})
         cls = target(ref_name(resp["$ref"])) if "$ref" in resp else None
-        ops.append(dict(path=path, op=o, name=method_name(o["operationId"]), cls=cls,
+        rb = o.get("requestBody") or {}
+        body = "application/json" in rb.get("content", {})
+        ops.append(dict(path=path, op=o, name=method_name(o["operationId"]), cls=cls, method=method.upper(), body=body,
+                        body_required=bool(rb.get("required")),
                         path_args=path_args, required_query=required_query, optional_query=optional_query))
 
 # ----------------------------------------------------------------------------------------------------- ExpClient.h
@@ -262,6 +267,8 @@ def signature(o, qualified=False):
     args = []
     for _, m, is_int, _ in o["path_args"] + o["required_query"]:
         args.append(f"{'int64' if is_int else 'const char*'} {m}")
+    if o["body"]:
+        args.append("const char* body")
     # the model types are named Exponential:: in full: an operation of Client may share its name (AccessCapabilities)
     args.append(f"{'Exponential::' + o['cls'] if o['cls'] else 'BMessage'}& result")
     if o["optional_query"]:
@@ -294,10 +301,20 @@ ch += ["/**",
        "",
        "\t/** GET of a path below the base URL; query starts with '&' or is empty. The answer is BJson::Parse()d. */",
        "\t\t\tstatus_t\t\t\tCall(const char* path, const char* query, BMessage& result);",
+       "\t/**",
+       "\t * One request: method (GET, POST, PUT, PATCH, DELETE) on a path below the base URL; query starts with '&' or is",
+       "\t * empty. body is JSON text sent as application/json, or NULL for none. The answer is BJson::Parse()d.",
+       "\t */",
+       "\t\t\tstatus_t\t\t\tSend(const char* method, const char* path, const char* query, const char* body,",
+       "\t\t\t\t\t\t\t\t\tBMessage& result);",
        ""]
 for o in ops:
     summary = comment(o["op"].get("summary") or o["op"]["operationId"])
-    ch.append(f"\t/** {summary} GET {o['path']} */")
+    if o["body"]:
+        what = "required" if o["body_required"] else "or NULL"
+        ch.append(f"\t/** {summary} {o['method']} {o['path']} (body: JSON text, {what}) */")
+    else:
+        ch.append(f"\t/** {summary} {o['method']} {o['path']} */")
     ch.append(f"\t\t\tstatus_t\t\t\t{o['name']}({signature(o)});")
 ch += ["",
        "\tstatic\tBString\t\t\t\tEscape(const char* value);",
@@ -311,8 +328,8 @@ ch += ["",
 
 # --------------------------------------------------------------------------------------------------- ExpClient.cpp
 cc = HEAD + ["#include \"ExpClient.h\"", "",
-             "#include <ctype.h>", "#include <stdio.h>", "#include <string.h>", "", "#include <exception>", "#include <utility>", "",
-             "#include <Autolock.h>", "#include <Json.h>", "#include <Url.h>", "",
+             "#include <ctype.h>", "#include <stdio.h>", "#include <string.h>", "", "#include <exception>", "#include <memory>", "#include <string_view>", "#include <utility>", "",
+             "#include <Autolock.h>", "#include <DataIO.h>", "#include <Json.h>", "#include <Url.h>", "",
              "#include <ErrorsExt.h>", "#include <HttpFields.h>", "#include <HttpRequest.h>", "#include <HttpResult.h>",
              "#include <HttpSession.h>", "",
              "using namespace BPrivate::Network;", "",
@@ -371,6 +388,11 @@ cc = HEAD + ["#include \"ExpClient.h\"", "",
              "status_t",
              "Client::Call(const char* path, const char* query, BMessage& result)",
              "{",
+             "\treturn Send(\"GET\", path, query, NULL, result);",
+             "}", "",
+             "status_t",
+             "Client::Send(const char* method, const char* path, const char* query, const char* requestBody, BMessage& result)",
+             "{",
              "\tBString url(fBaseUrl);",
              "\turl << path;",
              "\tif (query != NULL && query[0] == '&')",
@@ -397,7 +419,15 @@ cc = HEAD + ["#include \"ExpClient.h\"", "",
              "\tBString body;",
              "\ttry {",
              "\t\tBHttpRequest request(BUrl(url.String()));",
+             "\t\trequest.SetMethod(BHttpMethod(std::string_view(method)));",
              "\t\trequest.SetFields(fields);",
+             "\t\tif (requestBody != NULL) {",
+             "\t\t\tsize_t length = strlen(requestBody);",
+             "\t\t\tauto input = std::make_unique<BMallocIO>();",
+             "\t\t\tinput->Write(requestBody, length);",
+             "\t\t\tinput->Seek(0, SEEK_SET);",
+             "\t\t\trequest.SetRequestBody(std::move(input), \"application/json\", (off_t)length);",
+             "\t\t}",
              "\t\trequest.SetTimeout(timeout);",
              "\t\tBHttpResult answer = fPrivate->session.Execute(std::move(request));",
              "\t\tstatus = answer.Status().code;",
@@ -459,14 +489,15 @@ for o in ops:
         else:
             cc.append(f"\tif (query.{m} && query.{m}->Length() > 0)")
             cc.append(f"\t\trequestQuery << \"&{name}=\" << Escape(query.{m}->String());")
+    send = f'Send("{o["method"]}", requestPath.String(), requestQuery.String(), {"body" if o["body"] else "NULL"}, '
     if o["cls"]:
         cc.append("\tBMessage answer;")
-        cc.append("\tstatus_t outcome = Call(requestPath.String(), requestQuery.String(), answer);")
+        cc.append(f"\tstatus_t outcome = {send}answer);")
         cc.append("\tif (outcome == B_OK)")
         cc.append(f"\t\tresult = Exponential::{o['cls']}::FromMessage(answer);")
         cc.append("\treturn outcome;")
     else:
-        cc.append("\treturn Call(requestPath.String(), requestQuery.String(), result);")
+        cc.append(f"\treturn {send}result);")
     cc.append("}")
     cc.append("")
 cc += ["} // namespace Exponential", ""]
