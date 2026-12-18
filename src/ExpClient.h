@@ -172,6 +172,12 @@ public:
 
 	/** GET of a path below the base URL; query starts with '&' or is empty. The answer is BJson::Parse()d. */
 			status_t			Call(const char* path, const char* query, BMessage& result);
+	/**
+	 * One request: method (GET, POST, PUT, PATCH, DELETE) on a path below the base URL; query starts with '&' or is
+	 * empty. body is JSON text sent as application/json, or NULL for none. The answer is BJson::Parse()d.
+	 */
+			status_t			Send(const char* method, const char* path, const char* query, const char* body,
+									BMessage& result);
 
 	/** What the requester may do with each node: read, edit, remove, hide, move, locations, create (which classes), t GET /access/capabilities */
 			status_t			AccessCapabilities(const char* nodeIds, Exponential::AccessCapabilities& result);
@@ -185,26 +191,64 @@ public:
 			status_t			GetContentByRemoteId(const char* remoteId, Exponential::Content& result, const Exponential::GetContentByRemoteIdQuery& query = Exponential::GetContentByRemoteIdQuery());
 	/** Content by its id. GET /content/{contentId} */
 			status_t			GetContent(int64 contentId, Exponential::Content& result, const Exponential::GetContentQuery& query = Exponential::GetContentQuery());
+	/** Approves a waiting approval as one of its approvers; the approval workflow then publishes the version (workflo POST /editorial/approvals/{itemId}/approve (body: JSON text, or NULL) */
+			status_t			EditorialApprovalApprove(int64 itemId, const char* body, Exponential::EditorialInboxItem& result);
+	/** Adds a comment to a collaboration item the requester takes part in, while it is open or waiting (as the approv POST /editorial/approvals/{itemId}/comments (body: JSON text, required) */
+			status_t			EditorialApprovalComment(int64 itemId, const char* body, Exponential::EditorialInboxItem& result);
+	/** Rejects a waiting approval as one of its approvers. POST /editorial/approvals/{itemId}/reject (body: JSON text, or NULL) */
+			status_t			EditorialApprovalReject(int64 itemId, const char* body, Exponential::EditorialInboxItem& result);
 	/** What a client needs to know before it edits: settings, upload limit, languages. GET /editorial/capabilities */
 			status_t			EditorialCapabilities(Exponential::EditorialCapabilities& result);
+	/** Creates content below a location (GraphQL createContent), a draft unless publish is true. POST /editorial/content (body: JSON text, required) */
+			status_t			EditorialContentCreate(const char* body, Exponential::EditorialContentResult& result);
 	/** The collaboration inbox of the requester: approvals and other items, newest first. GET /editorial/inbox */
 			status_t			EditorialInbox(Exponential::EditorialInbox& result, const Exponential::EditorialInboxQuery& query = Exponential::EditorialInboxQuery());
+	/** Removes a location, to the trash by default (GraphQL deleteContent). DELETE /editorial/locations/{nodeId} (body: JSON text, or NULL) */
+			status_t			EditorialLocationRemove(int64 nodeId, const char* body, Exponential::EditorialContentResult& result);
+	/** Hides a location and what is below it (GraphQL hideContent). POST /editorial/locations/{nodeId}/hide */
+			status_t			EditorialLocationHide(int64 nodeId, Exponential::EditorialContentResult& result);
+	/** Moves a location below another (GraphQL moveContent). POST /editorial/locations/{nodeId}/move (body: JSON text, required) */
+			status_t			EditorialLocationMove(int64 nodeId, const char* body, Exponential::EditorialContentResult& result);
+	/** Reveals a hidden location (GraphQL revealContent). POST /editorial/locations/{nodeId}/reveal */
+			status_t			EditorialLocationReveal(int64 nodeId, Exponential::EditorialContentResult& result);
 	/** The drafts of the requester, newest first (content/draft). GET /editorial/my-drafts */
 			status_t			EditorialMyDrafts(Exponential::EditorialMyDraftPage& result, const Exponential::EditorialMyDraftsQuery& query = Exponential::EditorialMyDraftsQuery());
 	/** The field-wise difference of two versions of an object. GET /editorial/objects/{objectId}/diff */
 			status_t			EditorialDiff(int64 objectId, int64 from, Exponential::EditorialDiff& result, const Exponential::EditorialDiffQuery& query = Exponential::EditorialDiffQuery());
+	/** Creates a draft of an object, from the current or a given version, in a language. POST /editorial/objects/{objectId}/drafts (body: JSON text, or NULL) */
+			status_t			EditorialDraftsCreate(int64 objectId, const char* body, Exponential::EditorialVersion& result);
 	/** Who is editing an object: its drafts changed in the last hour, by version, language and author id. GET /editorial/objects/{objectId}/editing */
 			status_t			EditorialEditing(int64 objectId, Exponential::EditorialEditing& result);
+	/** Places content at one more location (GraphQL addLocation). POST /editorial/objects/{objectId}/locations (body: JSON text, required) */
+			status_t			EditorialLocationAdd(int64 objectId, const char* body, Exponential::EditorialContentResult& result);
+	/** Takes the edit lock of an object in a language, or extends one's own; 409 locked while another user holds it. POST /editorial/objects/{objectId}/lock (body: JSON text, or NULL) */
+			status_t			EditorialLockAcquire(int64 objectId, const char* body, Exponential::EditorialLock& result);
 	/** Who holds an object in a language for editing, since when and until when. GET /editorial/objects/{objectId}/lock */
 			status_t			EditorialLockGet(int64 objectId, Exponential::EditorialLock& result, const Exponential::EditorialLockGetQuery& query = Exponential::EditorialLockGetQuery());
+	/** Breaks the edit lock of another user (content/unlock); the break is audited and its holder told at the next st POST /editorial/objects/{objectId}/lock/force-release (body: JSON text, or NULL) */
+			status_t			EditorialLockForceRelease(int64 objectId, const char* body, Exponential::EditorialLock& result);
+	/** Gives back one's own edit lock of an object in a language. POST /editorial/objects/{objectId}/lock/release (body: JSON text, or NULL) */
+			status_t			EditorialLockRelease(int64 objectId, const char* body, Exponential::EditorialLock& result);
 	/** When an object is to be published and taken down, and whether its class can be scheduled. GET /editorial/objects/{objectId}/schedule */
 			status_t			EditorialSchedule(int64 objectId, Exponential::EditorialSchedule& result);
+	/** Adds a translation copied from the main language, with these fields (GraphQL translateContent). POST /editorial/objects/{objectId}/translations/{language} (body: JSON text, or NULL) */
+			status_t			EditorialTranslationAdd(int64 objectId, const char* language, const char* body, Exponential::EditorialContentResult& result);
+	/** Removes a translation (content/removetranslation); never the main or the last language. DELETE /editorial/objects/{objectId}/translations/{language} */
+			status_t			EditorialTranslationRemove(int64 objectId, const char* language, Exponential::EditorialContentResult& result);
 	/** The versions of an object the requester may read, newest first. GET /editorial/objects/{objectId}/versions */
 			status_t			EditorialVersions(int64 objectId, Exponential::EditorialVersionPage& result, const Exponential::EditorialVersionsQuery& query = Exponential::EditorialVersionsQuery());
 	/** One version of an object. GET /editorial/objects/{objectId}/versions/{version} */
 			status_t			EditorialVersion(int64 objectId, int64 version, Exponential::EditorialVersion& result);
+	/** Discards a draft the requester may remove. POST /editorial/objects/{objectId}/versions/{version}/discard */
+			status_t			EditorialDraftsDiscard(int64 objectId, int64 version, Exponential::EditorialVersion& result);
 	/** What the edit form of a draft of the requester shows (content/edit/edit.tpl): the object, its class, the langu GET /editorial/objects/{objectId}/versions/{version}/form */
 			status_t			EditorialDraftsForm(int64 objectId, int64 version, Exponential::EditorialForm& result, const Exponential::EditorialDraftsFormQuery& query = Exponential::EditorialDraftsFormQuery());
+	/** A short-lived token to read a version with preview(token:) (GraphQL createPreviewToken). POST /editorial/objects/{objectId}/versions/{version}/preview-token (body: JSON text, or NULL) */
+			status_t			EditorialPreviewToken(int64 objectId, int64 version, const char* body, Exponential::EditorialPreviewToken& result);
+	/** Publishes a draft of the requester through content/publish (its workflows, an approval or a wait-until-date ev POST /editorial/objects/{objectId}/versions/{version}/publish */
+			status_t			EditorialDraftsPublish(int64 objectId, int64 version, Exponential::EditorialScheduleResult& result);
+	/** Writes the publish and take-down dates into a draft of the requester, and publishes it to wait for the date wh POST /editorial/objects/{objectId}/versions/{version}/schedule (body: JSON text, or NULL) */
+			status_t			EditorialScheduleSet(int64 objectId, int64 version, const char* body, Exponential::EditorialScheduleResult& result);
 	/** The content at a location. GET /locations/{locationId} */
 			status_t			GetLocation(int64 locationId, Exponential::Content& result, const Exponential::GetLocationQuery& query = Exponential::GetLocationQuery());
 	/** The content below a location. GET /locations/{locationId}/children */
@@ -215,8 +259,14 @@ public:
 			status_t			MediaMetadata(int64 contentId, const char* attribute, Exponential::MediaMetadata& result, const Exponential::MediaMetadataQuery& query = Exponential::MediaMetadataQuery());
 	/** An image field: its variations, a srcset, the focal point and crop, the alternative text. GET /media/images/{contentId}/{attribute} */
 			status_t			MediaImage(int64 contentId, const char* attribute, Exponential::MediaImage& result, const Exponential::MediaImageQuery& query = Exponential::MediaImageQuery());
+	/** Sets (or removes, with null) the focal point and the crop rectangle of an image field in a draft of the reques POST /media/images/{contentId}/{attribute}/focal-point (body: JSON text, required) */
+			status_t			MediaFocalPointSet(int64 contentId, const char* attribute, const char* body, Exponential::MediaFocalPointResult& result);
+	/** A short-lived signed address to send one file to, for a file field of a draft of the requester. POST /media/uploads (body: JSON text, required) */
+			status_t			MediaUploadSign(const char* body, Exponential::MediaUploadSigned& result);
 	/** An upload of the requester: received, refused with the reason, committed. GET /media/uploads/{uploadId} */
 			status_t			MediaUploadStatus(const char* uploadId, Exponential::MediaUpload& result);
+	/** Writes a received and checked upload into its field of the draft (the draft is not published). POST /media/uploads/{uploadId}/commit (body: JSON text, or NULL) */
+			status_t			MediaUploadCommit(const char* uploadId, const char* body, Exponential::MediaUpload& result);
 	/** This document (also at /api/openapi.json). GET /openapi.json */
 			status_t			GetOpenApiDocument(BMessage& result);
 	/** The content at a URL alias of the site (/about/company). GET /resolve */
