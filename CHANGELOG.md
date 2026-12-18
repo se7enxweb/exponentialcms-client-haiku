@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added: The HaikuPorts recipe of 0.0.3 (`haikuports/dev-libs/exponentialcms_client/`), with the checksum of the tag
+  archive v0.0.3.
+
 ## 0.0.3
 
 - Added: The write operations of the kernel's core contract (schema `32822b8b68a6`). 0.0.2 generated only its GET
