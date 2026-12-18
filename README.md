@@ -59,6 +59,19 @@ if (client.ServedSchemaHash() != Exponential::SCHEMA_HASH)
     fprintf(stderr, "the site serves another contract: regenerate\n");
 ```
 
+Write operations (POST, PUT, PATCH, DELETE) take their request body as JSON text, `const char* body` after the path
+parameters (`NULL` where the body is optional), sent as is with `Content-Type: application/json`; the answer is read
+like a GET answer, and a problem answer is an error with `LastStatus()` and `LastError()`:
+
+```cpp
+Exponential::EditorialLock lock;
+if (client.EditorialLockAcquire(42, "{\"language\":\"eng-GB\"}", lock) == B_OK && lock.mine.value_or(false))
+    printf("object 42 is mine until %s\n", lock.expires ? lock.expires->String() : "?");
+
+Exponential::EditorialVersion draft;
+client.EditorialDraftsCreate(42, NULL, draft);    // an optional body may be NULL
+```
+
 Link with `-lexponentialcms_client -lbe` (or `pkg-config --libs exponentialcms-client`). A field is a
 `std::optional<>` (`BString`, `int64`, `double`, `bool`), a `std::shared_ptr<>` to another class, a `std::vector<>` of
 them or a `BStringList`; fields the generator has no plain C++ type for (one of several types, free objects) are a
