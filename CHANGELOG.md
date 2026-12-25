@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- Added: The HaikuPorts recipe of 0.0.3 (`haikuports/dev-libs/exponentialcms_client/`), with the checksum of the tag
+  archive v0.0.3.
+
+## 0.0.3
+
+- Added: The write operations of the kernel's core contract (schema `32822b8b68a6`). 0.0.2 generated only its GET
+  operations: the generator skipped every operation whose method was not GET, so the drafts, versions, locks,
+  locations, translations, approval, scheduling, preview token, upload and focal point operations that change content
+  were missing. Every operation is generated now: GET, POST, PUT, PATCH and DELETE.
+- Added: A write operation takes its request body as JSON text, `const char* body` after the path parameters (`NULL`
+  where the contract makes the body optional), sent as is with `Content-Type: application/json`. The answer is read
+  like a GET answer into the generated class; a problem answer (`application/problem+json`) is an error with
+  `LastStatus()` and `LastError()`, as before.
+- Added: `Client::Send(method, path, query, body, result)`, the request every operation goes through: it sets the
+  method on the `BHttpRequest` and the body with `SetRequestBody()`. `Call()` is a GET through it, unchanged.
 - Added: The HaikuPorts recipe of 0.0.2 (`haikuports/dev-libs/exponentialcms_client/`), with the checksum of the tag
   archive v0.0.2.
 
